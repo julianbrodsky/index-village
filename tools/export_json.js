@@ -10,6 +10,10 @@ const out = {
   indexMarketCap: INDEX_MARKET_CAP,
   companies: COMPANIES.map(c => ({
     ticker: c.ticker, name: c.name, sector: c.sector, marketCap: c.marketCap, color: c.color,
+    lineScale: c.lineScale,
+    netIncome: c.financials?.netIncome ?? null,
+    dividendYield: c.financials?.dividendYield ?? null,
+    buybackYield: c.financials?.buybackYield ?? null,
     lines: c.lines.map(l => ({
       name: l.name, unit: l.unit, units: l.units ?? null, perYear: l.perYear,
       profitPerUnit: l.profitPerUnit, sprite: l.sprite, tint: l.tint ?? null,
