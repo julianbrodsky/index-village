@@ -2,21 +2,44 @@
 
 import { COMPANIES, INDEX_MARKET_CAP } from './data/companies.js';
 
-// A cap-weighted fund puts dollars * weight into each company, where weight is
-// marketCap / INDEX_MARKET_CAP. Your fraction of every company is therefore the
-// same number: dollars / INDEX_MARKET_CAP.
-export function summarize(company, dollars) {
-  const fraction = dollars > 0 ? dollars / INDEX_MARKET_CAP : 0;
-  const invested = fraction * company.marketCap;
-  const lines = company.lines.map(line => {
-    const units = line.perYear * fraction * (line.via ? line.via.stake : 1);
-    return { line, units, profit: units * line.profitPerUnit };
-  });
-  const profit = lines.reduce((sum, l) => sum + l.profit, 0);
-  return { company, invested, fraction, lines, profit };
+// Holding for years does two things we can measure without guessing at growth:
+// dividends buy more shares, and buybacks shrink the share count under you.
+// Both are read from the company's own latest figures and simply repeated.
+// A company issuing shares has a negative buyback yield, which dilutes you.
+const MAX_BUYBACK = 0.15;   // a few companies print absurd one off figures
+const MIN_BUYBACK = -0.25;
+
+export function compoundFactor(company, years) {
+  const f = company.financials;
+  if (!f || years <= 0) return 1;
+  const dividend = f.dividendYield ?? 0;
+  const buyback = Math.min(MAX_BUYBACK, Math.max(MIN_BUYBACK, f.buybackYield ?? 0));
+  return ((1 + dividend) / (1 - buyback)) ** years;
 }
 
-export const summarizeFund = dollars => COMPANIES.map(c => summarize(c, dollars));
+// A cap-weighted fund puts dollars * weight into each company, where weight is
+// marketCap / INDEX_MARKET_CAP. Your fraction of every company starts as the
+// same number: dollars / INDEX_MARKET_CAP. Years of holding move them apart.
+export function summarize(company, dollars, years = 0) {
+  const start = dollars > 0 ? dollars / INDEX_MARKET_CAP : 0;
+  const fraction = start * compoundFactor(company, years);
+  const invested = fraction * company.marketCap;
+  const f = company.financials;
+  const lines = company.lines.map(line => {
+    const units = line.perYear * fraction * (line.via ? line.via.stake : 1);
+    return { line, units, profit: units * line.profitPerUnit * company.lineScale };
+  });
+  // Reported earnings where we have them, the hand written lines where we do not
+  const profit = f ? fraction * f.netIncome : lines.reduce((sum, l) => sum + l.profit, 0);
+  return {
+    company, invested, fraction, lines, profit,
+    estimated: !f,
+    dividends: f ? invested * (f.dividendYield ?? 0) : 0,
+    earningsYield: f ? f.netIncome / company.marketCap : null,
+  };
+}
+
+export const summarizeFund = (dollars, years = 0) => COMPANIES.map(c => summarize(c, dollars, years));
 
 function plural(line) {
   if (line.units) return line.units;
@@ -49,6 +72,11 @@ export function fmtMoney(n) {
 
 export function fmtProfit(n) {
   return `~${fmtMoney(Math.abs(n))} ${n < 0 ? "loss" : "profit"} / yr`;
+}
+
+// Yields are read as percentages, so one decimal is plenty
+export function fmtYield(fraction) {
+  return (fraction * 100).toFixed(1) + '%';
 }
 
 export function fmtPct(fraction) {

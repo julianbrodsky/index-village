@@ -1,6 +1,6 @@
 // Boot: ask for fund dollars, build the world from them, run the game.
 
-import { summarizeFund, fmtProfit } from './econ.js';
+import { summarizeFund, fmtProfit, fmtMoney } from './econ.js';
 import { buildWorld } from './world/world.js';
 import { showSetup } from './setup.js';
 import { createGame } from './game.js';
@@ -12,14 +12,44 @@ const hud = { place: document.getElementById('place'), total: document.getElemen
 const game = createGame(canvas, hud);
 bindPointer(canvas);
 
+let heldDollars = 0;
+
 function start(dollars) {
-  const summaries = summarizeFund(dollars);
-  hud.total.textContent = fmtProfit(summaries.reduce((sum, s) => sum + s.profit, 0));
-  const world = buildWorld(summaries);
-  game.load(world, new URLSearchParams(location.search).get('scene'));
-  fillJumpMenu(world);
+  heldDollars = dollars;
+  rebuild(new URLSearchParams(location.search).get('scene'));
   game.setPaused(false);
 }
+
+// Rebuilding all 500 houses costs about 50ms, so the years lever rebuilds the
+// world rather than mutating it, and puts the player back where they stood.
+function rebuild(startId, spawn) {
+  const summaries = summarizeFund(heldDollars, years());
+  const total = summaries.reduce((sum, s) => sum + s.profit, 0);
+  const dividends = summaries.reduce((sum, s) => sum + s.dividends, 0);
+  hud.total.textContent = `${fmtProfit(total)}, ${fmtMoney(dividends)} paid to you`;
+  const world = buildWorld(summaries);
+  game.load(world, startId, spawn);
+  fillJumpMenu(world);
+}
+
+const years = () => Number(document.getElementById('years').value);
+
+function wireYears() {
+  const slider = document.getElementById('years');
+  const label = document.getElementById('years-label');
+  const show = () => {
+    const n = years();
+    label.textContent = n === 0 ? 'Today' : `Held ${n} year${n === 1 ? '' : 's'}`;
+  };
+  slider.addEventListener('input', show);
+  slider.addEventListener('change', () => {
+    const at = game.position();
+    rebuild(at.scene, at.spawn);
+    slider.blur(); // hand the arrow keys back to walking
+  });
+  show();
+}
+wireYears();
 
 // Every house is one pick away, which matters when there are hundreds of them
 function fillJumpMenu(world) {

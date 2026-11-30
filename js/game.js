@@ -139,13 +139,16 @@ export function createGame(canvas, hud) {
 
   return {
     // startId lets ?scene=factory:MO open straight into a room while testing
-    load(newWorld, startId) {
+    load(newWorld, startId, spawn) {
       world = newWorld;
       fade = null;
-      enter(startId && world.scene(startId) ? startId : world.start);
+      const id = startId && world.scene(startId) ? startId : world.start;
+      enter(id, spawn);
     },
     // Fade to any scene, used by the jump menu
     teleport(id, spawn) { fade = { t: 0, to: { scene: id, spawn } }; },
     setPaused(value) { paused = value; clearInput(); },
+    // Where the player is, so a rebuilt world can put them back
+    position: () => ({ scene: scene?.id, spawn: { x: player.x, y: player.y } }),
   };
 }

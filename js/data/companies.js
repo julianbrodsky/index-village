@@ -20,6 +20,7 @@
 // Figures are ballpark numbers rounded hard. Order of magnitude is the goal.
 
 import { SP500 } from './sp500.js';
+import { FINANCIALS } from './financials.js';
 import { SECTOR_COLORS } from '../config.js';
 import batch01 from './lines/batch-01.js';
 import batch02 from './lines/batch-02.js';
@@ -53,10 +54,19 @@ function colorFor(ticker, sector) {
 
 export const COMPANIES = SP500.filter(([t]) => LINES[t]).map(([ticker, listed, sector, marketCap]) => {
   const entry = Array.isArray(LINES[ticker]) ? { lines: LINES[ticker] } : LINES[ticker];
+  const lines = entry.lines.map(toLine);
+  const real = FINANCIALS[ticker];
+  // The per unit profits are guesses; reported earnings are not. Scaling the
+  // lines so they add up to real earnings keeps every machine label honest
+  // about the total, while preserving the mix between product lines.
+  const estimated = lines.reduce((sum, l) => sum + l.perYear * l.profitPerUnit * (l.via ? l.via.stake : 1), 0);
+  const lineScale = real && estimated !== 0 ? real.netIncome / estimated : 1;
   return {
+    financials: real ?? null,
+    lineScale,
     ticker, sector, marketCap,
     name: entry.name ?? listed,
     color: entry.color ?? colorFor(ticker, sector),
-    lines: entry.lines.map(toLine),
+    lines,
   };
 });

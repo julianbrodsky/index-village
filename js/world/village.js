@@ -2,7 +2,7 @@
 
 import { TILE as T, HOUSE, COLORS as C } from '../config.js';
 import { drawGrass, drawPath, drawTree, drawHouse, drawLot } from '../art/draw.js';
-import { fmtMoney, fmtProfit } from '../econ.js';
+import { fmtMoney, fmtProfit, fmtYield } from '../econ.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -14,6 +14,16 @@ function measure(summary) {
   const wallH = (s >= 6 ? 4 : 3) * T;
   const roofH = clamp(Math.round(wT * 0.3), 2, 5) * T;
   return { summary, lot: false, w: wT * T, wallH, roofH, h: wallH + roofH };
+}
+
+// Price first, then what that price earns and sends you. That contrast is the
+// point of the village: a small house with a big price tag is dear.
+function houseLines(s, title) {
+  const lines = [title, { text: `${fmtMoney(s.invested)} of your fund`, color: C.textDim }];
+  const yieldText = s.earningsYield == null ? ' (est.)' : ` at ${fmtYield(s.earningsYield)}`;
+  lines.push({ text: `earns ${fmtMoney(s.profit)}/yr${yieldText}`, color: s.profit < 0 ? C.loss : C.profit });
+  if (s.dividends > 0) lines.push({ text: `pays you ${fmtMoney(s.dividends)}/yr`, color: C.dividend });
+  return lines;
 }
 
 export function buildVillage(summaries) {
@@ -64,11 +74,7 @@ export function buildVillage(summaries) {
     props.push({
       sortY: bottom, draw: (ctx, t) => drawHouse(ctx, house, t),
       bounds: { x: x - 6, y: y - 50, w: p.w + 12, h: p.h + 60 },
-      labels: [{ x: x + p.w / 2, y: y - 4, lines: [
-        title,
-        { text: `${fmtMoney(p.summary.invested)} of your fund`, color: C.textDim },
-        { text: fmtProfit(p.summary.profit), color: p.summary.profit < 0 ? C.loss : C.profit },
-      ] }],
+      labels: [{ x: x + p.w / 2, y: y - 4, lines: houseLines(p.summary, title) }],
     });
     solids.push({ x, y: bottom - p.wallH, w: p.w, h: p.wallH });
     // Wider than the door so walking up roughly in front still gets you in

@@ -19,8 +19,11 @@ Bump the port if the browser pane serves stale modules.
 | `js/config.js` | Every tunable number and colour. Change feel here first. |
 | `js/data/companies.js` | Joins the index list with the line batches. Formats documented here. |
 | `js/data/sp500.js` | Generated list: ticker, name, sector, market cap for all 500. |
+| `js/data/financials.js` | Generated: real net income, dividend and buyback yields, FCF, ROIC. |
 | `js/data/lines/batch-*.js` | Hand written product lines, keyed by ticker. Batches 1 to 11 cover all 500. |
 | `tools/fetch_sp500.py` | Refreshes sp500.js from stockanalysis.com and Wikipedia. |
+| `tools/fetch_financials.py` | Refreshes financials.js by scraping stockanalysis.com. |
+| `tools/export_json.js` | Writes data/companies.json for the iOS app to read. |
 | `tools/check_data.js` | Sanity check: sprite keys, field types, label lengths, coverage. |
 | `js/data/berkshire.js` | Berkshire's lines (subsidiaries plus look-through stakes). |
 | `js/econ.js` | Pure math and formatting: ownership, attributable units, profit. No DOM. |
@@ -67,7 +70,21 @@ you walk behind a roof.
 - **Resize buildings:** `HOUSE` and `MACHINE` in `js/config.js`. Sizes grow with
   log10 of attributable profit (houses) and units (machines).
 
+## Where the numbers come from
+
+- Company list, sectors and market caps: `tools/fetch_sp500.py`.
+- Earnings, dividends and buybacks: `tools/fetch_financials.py`. A house's
+  profit is reported net income times your fraction, never an estimate, for the
+  498 companies that scraped. The two that did not fall back to estimates and
+  say "(est.)" on the label.
+- Units per year and profit per unit are hand written guesses. The guesses are
+  scaled by `lineScale` so a company's machines add up to its real earnings,
+  which keeps the mix without inventing the total.
+- The years lever compounds only what the filings already show: dividends
+  reinvested at today's price and buybacks shrinking the share count. No
+  growth is assumed, and share issuers dilute you.
+
 ## Rules
 
 - No em dashes or en dashes anywhere.
-- Figures are deliberately rough. Order of magnitude is the goal.
+- Production figures are deliberately rough. Money figures are real and sourced.

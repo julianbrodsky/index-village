@@ -61,5 +61,5 @@ export const COLORS = {
   crate: '#b07a48', crateDark: '#7a5230',
   skin: '#f1c59a', hair: '#b4502e', shirt: '#5a7a9a', pants: '#34405a', eye: '#23202e',
   labelBg: 'rgba(22, 20, 34, 0.82)',
-  text: '#f7f3ea', textDim: '#b8b3c8', units: '#ffd66b', profit: '#7fe08e', loss: '#ff8a7a',
+  text: '#f7f3ea', dividend: '#8fd0ff', textDim: '#b8b3c8', units: '#ffd66b', profit: '#7fe08e', loss: '#ff8a7a',
 };
