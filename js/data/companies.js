@@ -60,7 +60,11 @@ export const COMPANIES = SP500.filter(([t]) => LINES[t]).map(([ticker, listed, s
   // lines so they add up to real earnings keeps every machine label honest
   // about the total, while preserving the mix between product lines.
   const estimated = lines.reduce((sum, l) => sum + l.perYear * l.profitPerUnit * (l.via ? l.via.stake : 1), 0);
-  const lineScale = real && estimated !== 0 ? real.netIncome / estimated : 1;
+  // Magnitudes only: a company that lost money overall must not flip every one
+  // of its products into a loss, and a near zero estimate must not explode the
+  // lines. The house total comes from the reported figure either way.
+  const ratio = real && estimated !== 0 ? Math.abs(real.netIncome / estimated) : 1;
+  const lineScale = Math.min(20, Math.max(0.05, ratio));
   return {
     financials: real ?? null,
     lineScale,

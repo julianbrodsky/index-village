@@ -6,14 +6,17 @@ import { COMPANIES, INDEX_MARKET_CAP } from './data/companies.js';
 // dividends buy more shares, and buybacks shrink the share count under you.
 // Both are read from the company's own latest figures and simply repeated.
 // A company issuing shares has a negative buyback yield, which dilutes you.
-const MAX_BUYBACK = 0.15;   // a few companies print absurd one off figures
-const MIN_BUYBACK = -0.25;
+// One year's figures repeated for twenty is only honest inside a band a company
+// could actually keep up. Beyond 8% a year, a buyback is a one off (a disposal,
+// a merger paid in shares) and extrapolating it invents a 30x stake.
+const YIELD_CAP = 0.08;
+const clampYield = v => Math.min(YIELD_CAP, Math.max(-YIELD_CAP, v || 0));
 
 export function compoundFactor(company, years) {
   const f = company.financials;
   if (!f || years <= 0) return 1;
-  const dividend = f.dividendYield ?? 0;
-  const buyback = Math.min(MAX_BUYBACK, Math.max(MIN_BUYBACK, f.buybackYield ?? 0));
+  const dividend = Math.max(0, clampYield(f.dividendYield));
+  const buyback = clampYield(f.buybackYield);
   return ((1 + dividend) / (1 - buyback)) ** years;
 }
 

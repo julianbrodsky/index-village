@@ -70,6 +70,9 @@ export function buildFactory(summary) {
         { text: `${company.name} works`, color: C.text },
         { text: `${fmtMoney(summary.invested)} of your fund, ${fmtPct(summary.fraction)} of the company`, color: C.textDim },
         { text: fmtProfit(summary.profit), color: summary.profit < 0 ? C.loss : C.profit },
+        // The machines show what the products earn. A company can still lose
+        // money overall, so say so rather than let the two look contradictory.
+        ...(summary.profit < 0 ? [{ text: 'the company lost money overall', color: C.textDim }] : []),
       ] },
       { x: w / 2, y: h - 14, lines: [{ text: 'exit', color: C.textDim }] },
     ],
